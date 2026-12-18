@@ -5,18 +5,20 @@
   const VIEWPORT_MARGIN = 8;
   const REEL_GAP_X = 16;
   const DEFAULT_TOP = 16;
-  const FALLBACK_PILL_WIDTH = 96;
-  const FALLBACK_PILL_HEIGHT = 24;
+  const FALLBACK_PILL_WIDTH = 88;
+  const FALLBACK_PILL_HEIGHT = 42;
   const REEL_ROUTE_RE = /^\/reels?(?:\/|$)/i;
 
   let hostEl = null;
   let shadowRoot = null;
   let pillEl = null;
+  let percentEl = null;
   let barFillEl = null;
 
   let activeVideo = null;
   let rafId = null;
   let lastUrl = location.href;
+  let lastRenderedText = '';
   let lastRenderedWidth = '';
   let lastAppliedLeft = null;
   let lastAppliedTop = null;
@@ -44,9 +46,11 @@
       top: ${DEFAULT_TOP}px;
       left: ${VIEWPORT_MARGIN}px;
       display: none;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 9px 12px;
+      min-width: 78px;
+      padding: 8px 15px 9px;
       border-radius: 999px;
       background: rgba(34, 34, 36, 0.88);
       backdrop-filter: blur(10px);
@@ -77,9 +81,21 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
 
+    .rpi-percent {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+      color: #ef4438;
+      margin-bottom: 5px;
+      white-space: nowrap;
+    }
+
     .rpi-track {
-      width: 72px;
-      height: 5px;
+      width: 56px;
+      height: 4px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.22);
       overflow: hidden;
@@ -243,6 +259,10 @@
     pillEl.className = 'rpi-pill';
     pillEl.title = 'Drag to move · Double-click to reset';
 
+    percentEl = document.createElement('div');
+    percentEl.className = 'rpi-percent';
+    percentEl.textContent = '0%';
+
     const trackEl = document.createElement('div');
     trackEl.className = 'rpi-track';
 
@@ -250,6 +270,7 @@
     barFillEl.className = 'rpi-fill';
 
     trackEl.appendChild(barFillEl);
+    pillEl.appendChild(percentEl);
     pillEl.appendChild(trackEl);
 
     shadowRoot.appendChild(styleEl);
@@ -363,11 +384,16 @@
   }
 
   function renderProgress() {
-    if (!pillEl || !barFillEl) return;
+    if (!pillEl || !percentEl || !barFillEl) return;
 
     const pct = computeProgress(activeVideo);
+    const text = `${Math.round(pct)}%`;
     const width = `${pct.toFixed(2)}%`;
 
+    if (text !== lastRenderedText) {
+      percentEl.textContent = text;
+      lastRenderedText = text;
+    }
     if (width !== lastRenderedWidth) {
       barFillEl.style.width = width;
       lastRenderedWidth = width;
